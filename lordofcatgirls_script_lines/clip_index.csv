@@ -1,0 +1,54 @@
+filename,script_line,script_text_or_extra_take_label,source_start_seconds,source_end_seconds,duration_seconds
+01_please_select_an_answer_before_continuing.wav,1,Please select an answer before continuing.,0.000000,3.048549,3.048549
+02_once_you_re_happy_with_your_answer_click_submit.wav,2,"Once you're happy with your answer, click Submit.",3.048549,5.981610,2.933061
+03_after_submitting_you_can_no_longer_change_your_answer.wav,3,"After submitting, you can no longer change your answer.",5.981610,9.366077,3.384467
+04_please_click_next_to_move_on_to_the_next_question.wav,4,Please click Next to move on to the next question.,9.366077,12.045714,2.679637
+05_take_your_time_and_choose_the_answer_you_think_is_best.wav,5,Take your time and choose the answer you think is best.,12.045714,14.727166,2.681451
+06_no_answer_selected_yet_nya_choose_an_answer_before_submitting.wav,6,"No answer selected yet, nya! Choose an answer before submitting.",14.727166,18.707551,3.980385
+Extra_Takes/01_choose_an_answer_fragment.wav,,choose an answer fragment,18.707551,19.806621,1.099070
+Extra_Takes/02_choose_an_answer_before_submitting_extra_take.wav,,choose an answer before submitting extra take,19.806621,21.569365,1.762744
+07_your_answer_has_been_submitted.wav,7,Your answer has been submitted!,21.569365,23.283220,1.713855
+08_ready_for_the_next_one_click_next_when_you_re_ready.wav,8,Ready for the next one? Click Next when you're ready.,23.283220,26.462449,3.179229
+Extra_Takes/03_click_next_when_ready_extra_take.wav,,click next when ready extra take,26.462449,28.009501,1.547052
+09_you_ve_reached_the_end_of_this_section_please_click_continue.wav,9,You've reached the end of this section. Please click Continue.,28.009501,31.651361,3.641859
+10_thanks_for_hanging_out_with_me.wav,10,Thanks for hanging out with me!,31.651361,33.410612,1.759252
+Extra_Takes/04_dr_meowra_full_introduction_take_1.wav,,dr meowra full introduction take 1,33.410612,37.824671,4.414059
+11_i_m_dr_meowra_i_ll_be_guiding_you_through_the_experiment_nyaaaaaa.wav,11,"I'm Dr. Meowra! I'll be guiding you through the experiment, nyaaaaaa!",37.824671,41.845329,4.020658
+12_im_dr_meowra.wav,12,Im Dr. Meowra!,41.845329,43.278118,1.432789
+13_welcome_to_lab_436_meow.wav,13,Welcome to lab 436 Meow!,43.278118,46.099864,2.821746
+14_ready_for_the_next_question.wav,14,Ready for the next question?,46.099864,47.833039,1.733175
+15_let_s_keep_going_nya.wav,15,"Let's keep going, nya!",47.833039,49.246780,1.413741
+16_that_s_the_last_question.wav,16,That's the last question!,49.246780,51.056712,1.809932
+17_amazing_job.wav,17,Amazing job!,51.056712,52.553583,1.496871
+18_purrfect.wav,18,Purrfect!,52.553583,53.837937,1.284354
+19_nicely_done.wav,19,Nicely done!,53.837937,54.962494,1.124558
+20_nyaaaa.wav,20,NYAAAA!,54.962494,55.940748,0.978254
+21_nyaaaa.wav,21,Nyaaaa~,55.940748,56.750952,0.810204
+22_nyaa.wav,22,nyaa,56.750952,57.653878,0.902925
+Extra_Takes/05_nya_extra_take_1.wav,,nya extra take 1,57.653878,58.433515,0.779637
+Extra_Takes/06_nya_extra_take_2.wav,,nya extra take 2,58.433515,59.257937,0.824422
+Extra_Takes/07_nya_extra_take_3.wav,,nya extra take 3,59.257937,60.141701,0.883764
+23_meow.wav,23,Meow!,60.141701,61.047075,0.905374
+24_mrowww.wav,24,Mrowww~,61.047075,61.986621,0.939546
+25_keep_going.wav,25,Keep going!,61.986621,63.051338,1.064717
+26_you_ve_got_this.wav,26,You've got this!,63.051338,64.199796,1.148458
+27_wonderful.wav,27,Wonderful!,64.199796,65.270748,1.070952
+28_excellent.wav,28,Excellent!,65.270748,66.513061,1.242313
+29_yay.wav,29,Yay!,66.513061,67.527347,1.014286
+30_very_nice_nya.wav,30,"Very nice, nya!",67.527347,69.177438,1.650091
+31_purrfectly_done.wav,31,Purrfectly done!,69.177438,70.892222,1.714785
+32_meowvelous.wav,32,Meowvelous!,70.892222,72.331655,1.439433
+33_meowtastic.wav,33,Meowtastic!,72.331655,73.845397,1.513741
+34_great_work.wav,34,Great work!,73.845397,75.243764,1.398367
+35_woohoo.wav,35,Woohoo!,75.243764,76.541111,1.297347
+36_hehehe.wav,36,Hehehe~,76.541111,77.706213,1.165102
+37_one_more_nya.wav,37,"One more, nya!",77.706213,78.974059,1.267846
+38_all_done.wav,38,All done!,78.974059,79.962177,0.988118
+39_good_job_meow.wav,39,"Good job, meow!",79.962177,81.300159,1.337982
+Extra_Takes/08_good_job_meow_extra_take.wav,,good job meow extra take,81.300159,82.598299,1.298141
+40_dr_harris_says_just_compile_it_nyaaa.wav,40,"Dr. Harris says! Just compile it, nyaaa",82.598299,86.100454,3.502154
+41_meowster_quinn.wav,41,Meowster Quinn,86.100454,87.486395,1.385941
+42_nice_cheetah_mug_richie_meow.wav,42,"Nice cheetah mug Richie, meow",87.486395,89.771859,2.285465
+43_logan_i_saw_your_mod_list_on_starbound_meow.wav,43,"Logan, I saw your mod list on Starbound, MEOW",89.771859,93.449660,3.677800
+44_hey_jack_nyaaaaa.wav,44,HEY JACK! Nyaaaaa,93.449660,95.326417,1.876757
+45_alex_the_man_the_myth_the_meow.wav,45,"Alex, the man, the myth, the MEOW",95.326417,99.195646,3.869229

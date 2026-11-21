@@ -1,0 +1,10 @@
+/UnityProject/Library/
+/UnityProject/Temp/
+/UnityProject/Logs/
+/UnityProject/UserSettings/
+/Build/
+
+# Local Python cache and optional shell secret files
+__pycache__/
+.env
+.env.*
