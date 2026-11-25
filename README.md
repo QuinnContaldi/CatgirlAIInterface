@@ -2,78 +2,140 @@
 
 <img src="UnityProject/Assets/Resources/Study/Portrait.jpg" alt="Portrait of Dr. Meowra" width="320" />
 
-Hi hi, I’m **Dr. Meowra**! Welcome to my programming lab, nya! I’m your catgirl guide through a Unity desktop study with five C programming questions. Both versions have the same consent form, background questionnaire, questions, UEQ-S ratings, feedback, and debrief. In my experimental version, I join you with six prerecorded lines, a warm-up chat demo, and a live chat panel for asking me for hints. You can read the details in my [study brief](CS791_Project2_T2.pdf).
+Hi hi, I’m **Dr. Meowra**! Welcome to my programming lab, nya! I’m your catgirl guide through a Unity desktop study with five C programming questions. Both versions have the same consent form, background questionnaire, questions, UEQ-S ratings, feedback, and debrief. In my experimental version, I join you with a prerecorded voice clip on every participant page, a warm-up chat demo, and a live chat panel for asking me for hints. You can read the details in my [study brief](CS791_Project2_T2.pdf).
 
-## Run my survey on Ubuntu
+## Requirements
 
-1. Install **Unity 6000.6.1f1** through Unity Hub and activate your editor license. Add **Linux Standalone Build Support** if you want to build my desktop player.
-2. Clone or download this project. Open a terminal at the project root and run:
+| What you want to do | What you need |
+| --- | --- |
+| Run a prebuilt Standard survey | A compatible Linux x86-64, Windows x86-64, or Mac computer and an extracted package in a writable folder. The Standard survey works offline without Unity, Python, or an API key. |
+| Run Meowra with live chat | Python 3 on the same computer as the survey, internet access, and an OpenAI API project key with billing and access to the model in `Assistant/settings.json`. Python uses its standard library, so there are no pip dependencies. |
+| Open or build the project from source | Unity Hub, the **Unity 6000.6.1f1** Editor with an active license, and a local copy of this repository. Install the target platform's Build Support module if Unity lists it separately. The first import uses internet access to resolve project packages. |
 
-   ```bash
-   ./Tools/open-unity.sh
+### Run an existing build
+
+Extract the full `CatgirlAIInterface` folder to a writable location such as
+Documents. Keep the executable or app bundle, `Assistant/`, and all bundled
+Unity files together.
+
+| Platform | How to launch |
+| --- | --- |
+| Linux | Open a terminal in the extracted folder and run `./MEOWRA.x86_64`. If extraction removed its executable permission, run `chmod +x MEOWRA.x86_64` first. |
+| Windows | In File Explorer, double-click `MEOWRA.exe`. |
+| macOS | In Finder, open `MEOWRA.app`. See the [player README](Tools/PLAYER_README.md) if the app cannot locate its companion files. |
+
+In the researcher console, select **Standard survey** or set up live chat
+before starting **Meowra survey**.
+
+### Run from the Unity Editor on Linux, Windows, or macOS
+
+1. Clone or download the repository and extract it into a writable folder.
+2. In Unity Hub, sign in, install **6000.6.1f1**, and activate your Editor license. Under **Projects**, choose **Add → Add project from disk** and select the repository’s `UnityProject` folder.
+3. Open the project and let Unity finish importing. In the Project window, open `Assets/Scenes/Survey.unity` and press **Play**. Select **Standard survey** for an offline check, or follow the API key steps below to enable Meowra.
+
+On Linux you can also launch the project from the repository root with
+`./Tools/open-unity.sh`. Set `UNITY_EDITOR` if Unity is installed at a
+different path. The Unity Hub workflow works without that script.
+
+### Set the OpenAI API key for Meowra
+
+1. Install Python 3 on the computer running MEOWRA. Check it in a terminal with `python3 --version` on Linux or macOS, or `py -3 --version` or `python --version` on Windows. Create your own OpenAI API project key with billing and access to the model in `Assistant/settings.json`. The [assistant guide](Assistant/README.md) explains how to set up the API project.
+2. If you received a built player, extract the complete `CatgirlAIInterface` folder first. Open the `Assistant` folder alongside the player. If you are running from source, open `Assistant` at the repository root.
+3. Create a plain-text file named exactly `.env` next to `server.py`. On Windows, enable **File name extensions** in File Explorer and check that the file is named `.env` with no `.txt` extension.
+4. Paste this line into the file, replace the placeholder with your own key, and save it.
+
+   ```dotenv
+   OPENAI_API_KEY=your_project_key_here
    ```
 
-   If Unity lives somewhere else on your machine, set `UNITY_EDITOR` to the full path to the Unity executable. You can also add the `UnityProject` folder directly in Unity Hub.
-3. In Unity, open `Assets/Scenes/Survey.unity` and press **Play**.
-4. Pick **Practice normal survey** in my researcher console for an offline walkthrough. If you want to chat with me, start my assistant below and pick **Practice Meowra survey**. Purrrrfect for a test run!
+5. Launch MEOWRA and click **Connect AI model**. When the local service is reachable, choose **Meowra survey** and send a message on the chat tutorial page to verify that OpenAI replies. Meowra requires internet access. The Standard survey runs offline and needs no API key.
 
-### Build and run my Linux desktop player
+#### What the `.env` file does
 
-In Unity, choose **MEOWRA → Build Linux player**. Then launch me from the project root:
+`.env` is a local plain-text configuration file. When the Python bridge starts,
+it reads `OPENAI_API_KEY` from its process environment first. If that variable
+is unset or blank, the bridge reads the key from `Assistant/.env`. The bridge
+uses the key to authenticate its HTTPS requests to OpenAI. Close and relaunch
+MEOWRA after changing the file. If you started the bridge manually in a
+terminal, restart it there too.
 
-```bash
-./Build/MEOWRA.x86_64
-```
+This keeps your key out of the Unity player and source code. Git ignores
+`Assistant/.env`, and the build menu copies only the files the package needs.
+Share a clean package and have each recipient create their own `.env` after
+extraction. The file stores the key in plain text, so anyone who can read it
+can use the key. Before zipping a folder you have used for testing, check that
+it contains no `.env` file. If you want to let others use your API account
+without giving them the key, that requires a hosted backend you control.
 
-### Start my live chat
+## Build a desktop package in Unity
 
-My chat bridge uses Python 3’s standard library and needs internet access and an OpenAI API key. From the project root in a separate Bash terminal, run:
+1. In **Unity Hub → Installs**, open the menu for **6000.6.1f1** and choose **Add modules** if your target needs Build Support. You can also open **File → Build Profiles** in the Editor and choose **Install with Unity Hub** if the platform is missing. [Unity Platform Browser reference](https://docs.unity.com/en-us/engine/6000.6/manual/building-and-publishing/build-settings/platform-browser-reference)
+2. Open `UnityProject` in Unity. In **File → Build Profiles**, select your target platform, add a build profile if prompted, and choose **Switch Platform** or **Switch Profile** as shown. Wait for Unity to finish switching. [Unity guide to build profiles](https://docs.unity3d.com/6000.6/Documentation/Manual/BuildSettings.html)
+3. Use the matching command in Unity’s **MEOWRA** menu. It builds `Survey.unity` and copies the companion files into the package shown below.
 
-```bash
-read -rsp 'OpenAI API key: ' OPENAI_API_KEY
-printf '\n'
-export OPENAI_API_KEY
-python3 Assistant/server.py
-```
+| Target | Build Profile setup | MEOWRA menu command | Output folder |
+| --- | --- | --- | --- |
+| Linux | Select Linux and use x86-64. Install Linux Build Support if prompted. | **Build Linux player** | `Build/Linux/CatgirlAIInterface/` |
+| Windows | Select Windows and use Intel 64-bit (x86-64). Install Windows Build Support if prompted. | **Build Windows player** | `Build/Windows/CatgirlAIInterface/` |
+| macOS | Use the macOS Editor. Select macOS and choose **Intel 64-bit + Apple Silicon** for both Mac architectures. Use the app output with **Create Xcode Project** unchecked. | **Build macOS player** | `Build/macOS/CatgirlAIInterface/` |
 
-Leave that terminal open while we chat. Back in my researcher console, pick **Check assistant service**, then **Practice Meowra survey**. If you’ve configured the Fish launcher, **Connect AI model** can start the bridge for you. My [assistant guide](Assistant/README.md) covers the key setup, live check, and model settings. Meowtastic!
+See the [Unity macOS build settings](https://docs.unity3d.com/6000.6/Documentation/Manual/macosbuildsettings.html) for the architecture options.
 
-## Come see my researcher console, meow!
+Launch the resulting player on its target OS and check both survey conditions
+before sharing. Zip the complete `CatgirlAIInterface` output folder so your
+recipient gets the player, its runtime files, `Assistant/`, the bundled
+question content, and the player README. If you tested in that folder, check
+for `Assistant/.env` and participant CSVs before sharing the ZIP. Use a clean
+copy for handoff. For macOS, create the ZIP on a Mac to preserve the app
+bundle, and sign and notarize the app for ordinary Gatekeeper launch on other Macs.
 
-1. Enter a positive even size and select **Assign block**. A block of 16 contains eight starts per condition in shuffled order. The console accepts a new block once the current one is exhausted. Each block CSV remains available on disk.
-2. Select **Start experiment** to consume the next slot in that order. An experimental slot requires the assistant service and is preserved if its preflight check fails. Starts consume a slot even if consent is declined or the app is closed before consent. The app creates a participant CSV after the participant agrees.
-3. Select **Connect AI model** on Linux to start the assistant using `Tools/start-meowra.fish`. **Check assistant service** checks a running service. **Practice normal survey** opens the control survey. **Practice Meowra survey** opens the experimental survey and requires a reachable service. Both practice options save under `Practice` and leave the block untouched.
-4. Select **View data & assignments** to see the block order, the next slot, and the participant and practice CSVs. Select a filename for a CSV preview or **Open data folder** to work with the files directly.
+## Researcher console
 
-Visit my researcher console between participants so the block order and previous sessions stay out of view. I show you the actual data folder in the console. On Ubuntu the default is usually `~/.config/unity3d/CatgirlAIInterface/MEOWRA Survey/StudyData`.
+Choose **Standard survey** or **Meowra survey** for each participant. The standard
+survey runs offline. Both versions show an instruction page before each question.
+The Meowra version also opens with a chat tutorial and provides chat on the
+question introduction and answer pages. Timing begins when the question appears.
+
+**View data** previews participant CSVs and opens the current data folder.
+It also previews earlier participant and practice CSVs from Unity's old
+per-user data directory when present.
 
 ## Where I put your CSVs
 
+Paths are relative to the repository root in Play mode and to the extracted
+`CatgirlAIInterface/` package in the built player.
+
 | Location | Contents |
 | --- | --- |
-| `Blocks/<block_id>.csv` | One row per slot with its condition and whether it has been started. |
-| `Participants/<participant_id>.csv` | One anonymous session file per consenting study participant. |
-| `Practice/<participant_id>.csv` | Same session format for consenting practice participants. |
+| `StudyData/Participants/Standard/<participant_id>.csv` | One file per consenting Standard survey session (`condition=Control`). |
+| `StudyData/Participants/Meowra/<participant_id>.csv` | One file per consenting Meowra survey session (`condition=Experimental`). |
+| `StudyData/Practice/<participant_id>.csv` | Optional archive of practice files from earlier versions. |
 
-I give every session file the same header and write one row per event. To combine participants, append rows under a single header with a CSV reader that supports quoted multiline text. I keep the original text, whiskers and all, including quotes, commas and line breaks. The repeating metadata columns are `participant_id`, `mode`, `condition`, `block_id`, and `block_slot`. Practice has blank block fields. Timestamps are UTC ISO 8601. Blank fields are inapplicable or awaiting review.
+To publish collected data, copy the reviewed CSVs from the player package
+into the matching folders at the repository root. Builds under `Build/`
+are ignored by Git. If Git ignores the local study exports, explicitly stage
+each CSV approved for sharing with `git add -f -- path/to/file.csv`. Chat and free-text
+responses may contain identifying details even when the participant ID is random.
+
+I give every session file the same header and write one row per event. To combine participants, append rows under a single header with a CSV reader that supports quoted multiline text. I keep the original text, whiskers and all, including quotes, commas and line breaks. The repeating metadata columns are `participant_id`, `mode`, `condition`, `block_id`, and `block_slot`. New sessions use `mode=experiment` with blank block fields. Timestamps are UTC ISO 8601. Blank fields are inapplicable or awaiting review.
 
 | Event | Values |
 | --- | --- |
 | `consent`, `stopped` | Opt-in or participant stop and timestamp. A partial file without `completed` identifies an unfinished session, including after interruption. |
 | `background` | `pre_1` to `pre_8` in questionnaire order. Choice rows include the one-based option and its label. |
 | `question_shown`, `answer` | `q1` to `q5`. Answers include the one-based choice, original answer text, correctness (0 or 1), start and submission timestamps, and elapsed seconds from a monotonic timer. |
-| `offer`, `chat`, `chat_error` | Scripted offers, individual messages, and failed replies, tied to `demo` or a question ID. Successful chat rows include role and full text. Use `event=chat`, `role=assistant`, and the intended question IDs to select replies for review. |
+| `offer`, `chat`, `chat_error` | Scripted offers, individual messages, and failed replies, tied to `demo`, a question introduction (`q1_intro` through `q5_intro`), or an answer page (`q1` through `q5`). Successful chat rows include role and full text. Use `event=chat`, `role=assistant`, and the intended question IDs to select replies for review. |
 | `chat_configuration`, `chat_model` | Assistant configuration recorded at experimental consent and the provider-reported model recorded for each successful chat reply. |
 | `ueqs`, `ueqs_summary` | Positions 1–7, scores −3 to +3, and the means of the pragmatic (items 1–4) and hedonic (items 5–8) scores. |
 | `feedback` | Original text for `post_9` and `post_10`. |
 | `completed` | Total time across the five tasks in `elapsed_seconds` and total correct out of five in `score`. |
 
-Human transcript review can fill `requested_level`, `delivered_level`, `protocol_violation` and `violation_type` on a copy of the final CSV. Complete review on a copy so a running session's next write cannot replace it. Allocation writes are serialized across app instances. Each participant snapshot is flushed and atomically replaced after a recorded action.
+Human transcript review can fill `requested_level`, `delivered_level`, `protocol_violation` and `violation_type` on a copy of the final CSV. Complete review on a copy so a running session's next write cannot replace it. Each participant snapshot is flushed and atomically replaced after a recorded action.
 
 ## Make the lab your own, nya!
 
 - **Text and questions** — Edit [Content.json](UnityProject/Assets/Resources/Study/Content.json). It holds the action button labels, participant-facing study text, questions, choices, rating anchors, answer keys, picture path and voice paths. Answer keys are one-based. The supplied keys are C, A, E, B, C. Review the draft consent, debrief, and keys before using the study with participants.
-- **Voice and image** — Replace files in `Assets/Resources/Study`, or point the JSON fields to replacement assets there using paths without extensions. My portrait comes from the earlier project, and my six voice clips come from the supplied recordings. Their original clip numbers are 12 for the welcome and 05, 14, 15, 02, 37 for questions 1–5. These lines introduce or orient participants without praising answers or revealing correctness.
+- **Voice and image** — Replace files in `Assets/Resources/Study`, or point the JSON fields to replacement assets there using paths without extensions. My portrait comes from the earlier project. My voice clips come from the supplied recordings. Each question introduction uses a different meow, nya, or mrow. The answer pages keep their existing spoken lines, and the welcome, background, instructions, tutorial, experience questionnaire, and debrief each have a clip.
 - **Appearance** — Edit [Survey.uss](UnityProject/Assets/Resources/Study/Survey.uss) for typography, spacing, and layout. The scene contains the app component, which creates the runtime Unity UI Toolkit document.
 - **Assistant provider** — The HTTP provider implements [IChatProvider](UnityProject/Assets/Scripts/ChatProvider.cs). [SurveyApp.cs](UnityProject/Assets/Scripts/SurveyApp.cs) owns session selection, bounded history, and Unity UI. See the [assistant README](Assistant/README.md) for the request flow, model and prompt settings, and API access instructions.
-- **Data** — [StudyStorage.cs](UnityProject/Assets/Scripts/StudyStorage.cs) owns allocation, CSV escaping and atomic snapshots. [ParticipantLog.cs](UnityProject/Assets/Scripts/ParticipantLog.cs) owns the session schema and writes. The previous study's snapshot-writing approach and UEQ-S anchors were reused.
+- **Data** — [StudyStorage.cs](UnityProject/Assets/Scripts/StudyStorage.cs) owns data folders, CSV escaping and atomic snapshots. [ParticipantLog.cs](UnityProject/Assets/Scripts/ParticipantLog.cs) owns the session schema and writes. The previous study's snapshot-writing approach and UEQ-S anchors were reused.

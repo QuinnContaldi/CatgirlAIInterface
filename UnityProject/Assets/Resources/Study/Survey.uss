@@ -144,3 +144,24 @@ Button {
 .free-response .unity-base-text-field__input {
     white-space: normal;
 }
+
+.continue-button {
+    background-color: #18753b;
+    border-color: #18753b;
+    color: #ffffff;
+}
+.continue-button:hover {
+    background-color: #105b2c;
+    border-color: #105b2c;
+}
+.tutorial-input {
+    background-color: #fff1a8;
+    border-width: 3px;
+    border-color: #ffcf22;
+    border-radius: 8px;
+    padding: 6px;
+}
+.tutorial-input .unity-text-field__input {
+    border-width: 2px;
+    border-color: #e8a900;
+}

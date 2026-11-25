@@ -23,16 +23,18 @@ namespace Meowra.Survey
     [Serializable]
     public sealed class StudyContent
     {
-        public string title, subtitle, assign, start, data, agree, decline, advance, submit;
+        public string title, subtitle, standard, meowra, data, agree, decline, advance, submit;
         public string send, stop, back, finish, openFolder, portrait, welcomeVoice;
-        public string consent, instructions, demo, demoQuestion, offer, debrief;
-        public string practiceNormal, practiceMeowra, connectAssistant, checkAssistant, liveNotice, replyPending, replyUnavailable;
+        public string consentVoice, backgroundVoice, instructionsVoice, feedbackVoice, debriefVoice;
+        public string[] questionIntroVoices;
+        public string consent, instructions, demo, demoQuestion, offer, questionOffer, debrief;
+        public string connectAssistant, checkAssistant, liveNotice, replyPending, replyUnavailable;
         public SurveyItem[] background, tasks;
         public RatingItem[] ratings;
         public string[] feedback;
 
         // The Python service hashes the same ordered question strings. A stale
-        // build can be detected before a live allocation is reserved.
+        // build can be detected before a Meowra session starts.
         public string QuestionFingerprint()
         {
             var items = new[] { demoQuestion }.Concat(tasks.Select(task => string.Join("\n",
@@ -50,6 +52,9 @@ namespace Meowra.Survey
             if (content.background?.Length != 8 || content.tasks?.Length != 5 ||
                 content.ratings?.Length != 8 || content.feedback?.Length != 2)
                 throw new InvalidOperationException("Content.json must define 8 background items, 5 tasks, 8 ratings, and 2 feedback prompts.");
+
+            if (content.questionIntroVoices?.Length != content.tasks.Length)
+                throw new InvalidOperationException("Content.json must define one introduction voice per question.");
 
             foreach (var task in content.tasks)
                 if (task.options == null || task.correct < 1 || task.correct > task.options.Length)

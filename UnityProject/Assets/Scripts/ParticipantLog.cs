@@ -18,15 +18,15 @@ namespace Meowra.Survey
     {
         private const string Header = "participant_id,mode,condition,block_id,block_slot,event,timestamp_utc,item,role,text," +
             "position,correct,started_utc,elapsed_seconds,score,requested_level,delivered_level,protocol_violation,violation_type\r\n";
-        private readonly Assignment assignment;
+        private readonly Condition condition;
         private readonly string path;
         private string snapshot = Header;
         private readonly string id = Guid.NewGuid().ToString("N");
 
-        public ParticipantLog(StudyStorage storage, Assignment assignment, string chatConfiguration)
+        public ParticipantLog(StudyStorage storage, Condition condition, string chatConfiguration)
         {
-            this.assignment = assignment;
-            path = Path.Combine(storage.SessionFolder(assignment.Practice), id + ".csv");
+            this.condition = condition;
+            path = Path.Combine(storage.SessionFolder(condition), id + ".csv");
             var consent = new StudyEvent { Kind = "consent", Text = "agreed" };
             if (chatConfiguration == null)
                 Record(consent);
@@ -40,8 +40,7 @@ namespace Meowra.Survey
         {
             var next = new StringBuilder(snapshot);
             foreach (var entry in events)
-                next.Append(CsvSnapshot.Row(id, assignment.Practice ? "practice" : "experiment",
-                    assignment.Condition, assignment.Block, assignment.Practice ? null : (int?)assignment.Slot,
+                next.Append(CsvSnapshot.Row(id, "experiment", condition, "", null,
                     entry.Kind, entry.Timestamp, entry.Item, entry.Role, entry.Text, entry.Position,
                     entry.Correct, entry.StartUtc, entry.Seconds, entry.Score, "", "", "", ""));
 

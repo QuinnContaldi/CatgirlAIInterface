@@ -20,10 +20,11 @@ namespace Meowra.Survey
         private StudyContent content;
         private string questionFingerprint;
         private StudyStorage storage;
+        private string experimentRoot;
         private AudioSource voice;
         private Font mono;
         private IChatProvider provider;
-        private Assignment assignment;
+        private Condition condition;
         private ParticipantLog log;
         private CancellationTokenSource chatLifetime;
         private readonly CancellationTokenSource assistantLifetime = new CancellationTokenSource();
@@ -33,7 +34,7 @@ namespace Meowra.Survey
         private int accuracy;
         private double totalSeconds;
 
-        private bool Experimental => assignment.Condition == Condition.Experimental;
+        private bool Experimental => condition == Condition.Experimental;
 
         private void Start()
         {
@@ -63,7 +64,8 @@ namespace Meowra.Survey
             {
                 content = StudyContent.Load();
                 questionFingerprint = content.QuestionFingerprint();
-                storage = new StudyStorage(Path.Combine(Application.persistentDataPath, "StudyData"));
+                experimentRoot = FindExperimentRoot();
+                storage = new StudyStorage(Path.Combine(experimentRoot, "StudyData"));
                 ResearcherMenu();
             });
         }
@@ -81,27 +83,11 @@ namespace Meowra.Survey
         {
             CancelChat();
             voice.Stop();
-            assignment = null;
             log = null;
             var page = Screen("Researcher console", content.subtitle);
-            var block = storage.CurrentBlock();
-            var setup = Card(page, "Block randomization");
-            Paragraph(setup, block == null ? "No block assigned." :
-                $"Block {block.Id} · {block.Used} of {block.Order.Length} starts used");
-            var size = new IntegerField("Block size (positive even number)") { value = 16 };
-            setup.Add(size);
-            ActionButton(setup, content.assign, () =>
-            {
-                var assigned = storage.Assign(size.value);
-                ResearcherMenu($"Assigned {assigned.Order.Length} starts, split evenly between conditions.");
-            });
-
             var sessions = Card(page, "Sessions");
-            var start = new Button(() => StartFromMenu(page, null)) { text = content.start };
-            start.AddToClassList("primary");
-            sessions.Add(start);
-            sessions.Add(new Button(() => StartFromMenu(page, Condition.Control)) { text = content.practiceNormal });
-            sessions.Add(new Button(() => StartFromMenu(page, Condition.Experimental)) { text = content.practiceMeowra });
+            sessions.Add(new Button(() => StartFromMenu(page, Condition.Control)) { text = content.standard });
+            sessions.Add(new Button(() => StartFromMenu(page, Condition.Experimental)) { text = content.meowra });
             sessions.Add(new Button(() => CheckAssistant(page, true)) { text = content.connectAssistant });
             sessions.Add(new Button(() => CheckAssistant(page, false)) { text = content.checkAssistant });
             ActionButton(sessions, content.data, DataScreen);
@@ -116,24 +102,21 @@ namespace Meowra.Survey
             ActionButton(page, content.openFolder,
                 () => Application.OpenURL(new Uri(storage.Root + Path.DirectorySeparatorChar).AbsoluteUri));
 
-            var block = storage.CurrentBlock();
-            var order = Card(page, "Current block");
-            if (block == null) Paragraph(order, "No block assigned.");
-            else
-            {
-                Paragraph(order, $"Block {block.Id} · {block.Used} of {block.Order.Length} starts used");
-                for (int i = 0; i < block.Order.Length; i++)
-                {
-                    string state = i < block.Used ? "Started" : i == block.Used ? "Next" : "Available";
-                    Paragraph(order, $"{i + 1}. {block.Order[i]} · {state}");
-                }
-            }
-
             var preview = new VisualElement();
-            foreach (bool practice in new[] { false, true })
+            string previousRoot = Path.Combine(Application.persistentDataPath, "StudyData");
+            var folders = new[]
             {
-                var group = Card(page, practice ? "Practice CSVs" : "Participant CSVs");
-                string[] files = storage.SessionFiles(practice);
+                (Title: "Standard survey CSVs", Path: storage.SessionFolder(Condition.Control)),
+                (Title: "Meowra survey CSVs", Path: storage.SessionFolder(Condition.Experimental)),
+                (Title: "Earlier participant CSVs", Path: Path.Combine(storage.Root, "Participants")),
+                (Title: "Practice CSVs", Path: Path.Combine(storage.Root, "Practice")),
+                (Title: "Earlier device participant CSVs", Path: Path.Combine(previousRoot, "Participants")),
+                (Title: "Earlier device practice CSVs", Path: Path.Combine(previousRoot, "Practice"))
+            };
+            foreach (var folder in folders)
+            {
+                string[] files = StudyStorage.SessionFiles(folder.Path);
+                var group = Card(page, folder.Title);
                 if (files.Length == 0) Paragraph(group, "No recorded sessions.");
                 foreach (string path in files)
                 {
@@ -157,7 +140,7 @@ namespace Meowra.Survey
                 status.text = "Checking the local assistant service…";
                 var live = launch ? await LaunchAssistant()
                     : await LiveChatProvider.ConnectAsync(questionFingerprint, assistantLifetime.Token);
-                if (page.panel != null) status.text = $"Local service is reachable ({live.Model}). Run the live check in the terminal to verify OpenAI access.";
+                if (page.panel != null) status.text = $"Local service is reachable ({live.Model}). Send the tutorial message to verify model replies.";
             }
             catch (InvalidOperationException error)
             {
@@ -173,27 +156,22 @@ namespace Meowra.Survey
             }
         }
 
-        private async void StartFromMenu(VisualElement page, Condition? practiceCondition)
+        private async void StartFromMenu(VisualElement page, Condition selectedCondition)
         {
             page.SetEnabled(false);
             try
             {
                 LiveChatProvider live = null;
-                string connectionError = "";
-                if (practiceCondition != Condition.Control)
+                if (selectedCondition == Condition.Experimental)
                 {
                     status.text = "Checking the local assistant service…";
-                    try
-                    {
-                        live = await LiveChatProvider.ConnectAsync(questionFingerprint, assistantLifetime.Token);
-                    }
-                    catch (InvalidOperationException error)
-                    {
-                        connectionError = error.Message;
-                    }
+                    live = await LaunchAssistant();
                 }
-                if (page.panel == null) return;
-                Run(() => Begin(practiceCondition, live, connectionError));
+                if (page.panel != null) Run(() => Begin(selectedCondition, live));
+            }
+            catch (InvalidOperationException error)
+            {
+                if (page.panel != null) status.text = error.Message;
             }
             catch (OperationCanceledException)
             {
@@ -214,31 +192,14 @@ namespace Meowra.Survey
             }
             catch (InvalidOperationException error) when (error.InnerException is HttpRequestException)
             {
-                if (Application.platform != RuntimePlatform.LinuxEditor &&
-                    Application.platform != RuntimePlatform.LinuxPlayer)
-                    throw;
+                // The bridge is offline. Start the local Python process below.
             }
 
-            status.text = "Starting Meowra with Tools/start-meowra.fish…";
+            status.text = "Starting Dr. Meowra’s Python server…";
             if (assistantProcess == null || assistantProcess.HasExited)
             {
                 StopOwnedAssistant();
-                // Assets/ and MEOWRA_Data/ are inside UnityProject/ and Build/, respectively.
-                string project = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-                if (!File.Exists(Path.Combine(project, "Tools", "start-meowra.fish")))
-                    throw new InvalidOperationException("Meowra's launcher is missing. Open UnityProject or run the Linux player from this project's Build folder.");
-                try
-                {
-                    assistantProcess = Process.Start(new ProcessStartInfo("fish", "Tools/start-meowra.fish")
-                    {
-                        WorkingDirectory = project,
-                        UseShellExecute = false
-                    });
-                }
-                catch (System.ComponentModel.Win32Exception error)
-                {
-                    throw new InvalidOperationException("Could not run Fish. Check that fish is installed and available on PATH.", error);
-                }
+                assistantProcess = StartAssistantProcess();
             }
 
             var elapsed = Stopwatch.StartNew();
@@ -249,11 +210,9 @@ namespace Meowra.Survey
                 {
                     int? exitCode = assistantProcess?.ExitCode;
                     StopOwnedAssistant();
-                    if (exitCode == 127)
-                        throw new InvalidOperationException("Fish could not find MeowraAPI or Python. Check that MeowraAPI NYA works in Fish and python3 is on PATH.");
                     if (exitCode == 78)
-                        throw new InvalidOperationException("The Fish launcher did not load OPENAI_API_KEY. Check Tools/start-meowra.fish and your credential source.");
-                    throw new InvalidOperationException($"The Meowra launcher exited (code {exitCode}). Run fish Tools/start-meowra.fish from the project folder to see the startup error.");
+                        throw new InvalidOperationException("Set OPENAI_API_KEY or create Assistant/.env, then try again. See Assistant/README.md.");
+                    throw new InvalidOperationException($"The Python server exited (code {exitCode}). Run Assistant/server.py with Python from the CatgirlAIInterface folder to see the startup error.");
                 }
                 try
                 {
@@ -264,7 +223,55 @@ namespace Meowra.Survey
                     await Task.Delay(350, cancellation);
                 }
             }
-            throw new InvalidOperationException("Meowra did not start within 35 seconds. Check Tools/start-meowra.fish and try Connect AI model again.");
+            throw new InvalidOperationException("Meowra did not start within 35 seconds. Check Assistant/server.py and try Connect AI model again.");
+        }
+
+        private static string FindExperimentRoot()
+        {
+            var data = new DirectoryInfo(Application.dataPath);
+            if (Application.isEditor)
+                return data.Parent.Parent.FullName;
+
+            // Windows/Linux data folders and macOS app bundles live beside Assistant/.
+            for (var folder = data.Parent; folder != null; folder = folder.Parent)
+                if (File.Exists(Path.Combine(folder.FullName, "Assistant", "server.py")))
+                    return folder.FullName;
+
+            throw new DirectoryNotFoundException(
+                "Keep the player and Assistant folder together. Extract the complete CatgirlAIInterface package to a writable folder.");
+        }
+
+        private Process StartAssistantProcess()
+        {
+            if (!File.Exists(Path.Combine(experimentRoot, "Assistant", "server.py")))
+                throw new FileNotFoundException("Assistant/server.py is missing from the CatgirlAIInterface folder.");
+
+            bool windows = Application.platform == RuntimePlatform.WindowsEditor ||
+                Application.platform == RuntimePlatform.WindowsPlayer;
+            bool mac = Application.platform == RuntimePlatform.OSXEditor ||
+                Application.platform == RuntimePlatform.OSXPlayer;
+            var commands = windows
+                ? new[] { (File: "py", Arguments: "-3 Assistant/server.py"), (File: "python", Arguments: "Assistant/server.py") }
+                : (mac ? new[] { "/opt/homebrew/bin/python3", "/usr/local/bin/python3", "python3" } : new[] { "python3" })
+                    .Select(file => (File: file, Arguments: "Assistant/server.py")).ToArray();
+
+            foreach (var command in commands)
+            {
+                try
+                {
+                    return Process.Start(new ProcessStartInfo(command.File, command.Arguments)
+                    {
+                        WorkingDirectory = experimentRoot,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    });
+                }
+                catch (System.ComponentModel.Win32Exception)
+                {
+                    // Try the next installed Python command.
+                }
+            }
+            throw new InvalidOperationException("Could not start Python 3. Install it or start Assistant/server.py in a terminal, then use Check assistant service.");
         }
 
         private void StopOwnedAssistant()
@@ -276,7 +283,7 @@ namespace Meowra.Survey
             }
             catch (InvalidOperationException)
             {
-                // The launcher exited before it could be stopped.
+                // The server exited before it could be stopped.
             }
             finally
             {
@@ -285,17 +292,17 @@ namespace Meowra.Survey
             }
         }
 
-        private void Begin(Condition? practiceCondition, LiveChatProvider live, string connectionError)
+        private void Begin(Condition selectedCondition, LiveChatProvider live)
         {
-            assignment = storage.Start(practiceCondition, live != null, connectionError);
+            condition = selectedCondition;
             provider = Experimental ? live : null;
             accuracy = 0;
             totalSeconds = 0;
-            var page = Screen("Welcome and consent", assignment.Practice ? "Practice session" : content.subtitle);
+            var page = Screen("Welcome and consent", content.subtitle, pageVoice: content.consentVoice);
             Paragraph(Card(page), content.consent);
             ActionButton(page, content.agree, () =>
             {
-                log = new ParticipantLog(storage, assignment, provider?.Configuration);
+                log = new ParticipantLog(storage, condition, provider?.Configuration);
                 Background();
             }, true);
             ActionButton(page, content.decline, () => ResearcherMenu("Session declined."));
@@ -303,7 +310,7 @@ namespace Meowra.Survey
 
         private void Background()
         {
-            var page = Screen("Background questionnaire", content.subtitle, true);
+            var page = Screen("Background questionnaire", content.subtitle, true, pageVoice: content.backgroundVoice);
             var responses = new Func<StudyEvent>[content.background.Length];
             for (int i = 0; i < responses.Length; i++)
             {
@@ -336,18 +343,42 @@ namespace Meowra.Survey
 
         private void Instructions()
         {
-            var page = Screen("Instructions", content.subtitle, true);
+            var page = Screen("Instructions", content.subtitle, true, pageVoice: content.instructionsVoice);
             Paragraph(Card(page), content.instructions);
+            ActionButton(page, content.advance, () =>
+            {
+                if (Experimental) Tutorial();
+                else QuestionIntro(0);
+            }, true);
+        }
+
+        private void Tutorial()
+        {
+            var page = Screen("Meet Dr. Meowra", content.subtitle, true, pageVoice: content.welcomeVoice);
+            Paragraph(Card(page), content.demo);
+            AddChat(Card(page), "demo", null, highlight: true);
+            SetAdvanceGate(ActionButton(page, content.advance, () => QuestionIntro(0), true));
+        }
+
+        private void QuestionIntro(int index)
+        {
+            int remaining = content.tasks.Length - index - 1;
+            var page = Screen($"Question {index + 1} of {content.tasks.Length}", content.subtitle, true, pageVoice: content.questionIntroVoices[index]);
+            string progress = remaining == 0 ? "This is the final question."
+                : remaining == 1 ? "One more question after this."
+                : $"{remaining} more questions after this.";
+            var instructions = Card(page);
+            Paragraph(instructions, progress);
+            Paragraph(instructions, "Choose the most correct answer. Press Continue to see the question.");
+
             if (Experimental)
             {
-                var demo = Card(page, "Chat demonstration");
-                Paragraph(demo, content.demo);
-                Play(content.welcomeVoice);
-                AddChat(demo, "demo", null);
+                string item = $"q{index + 1}_intro";
+                log.Record(new StudyEvent { Kind = "offer", Item = item, Role = "assistant", Text = content.offer });
+                AddChat(Card(page), item, content.offer, contextItem: "demo");
             }
 
-            var next = ActionButton(page, content.advance, () => Question(0), true);
-            SetAdvanceGate(next);
+            SetAdvanceGate(ActionButton(page, content.advance, () => Question(index), true));
         }
 
         private void Question(int index)
@@ -358,11 +389,11 @@ namespace Meowra.Survey
             string started = ParticipantLog.UtcNow();
             var startEvent = new StudyEvent { Kind = "question_shown", Item = id, Timestamp = started, StartUtc = started };
             if (Experimental)
-                log.Record(startEvent, new StudyEvent { Kind = "offer", Item = id, Role = "assistant", Text = content.offer });
+                log.Record(startEvent, new StudyEvent { Kind = "offer", Item = id, Role = "assistant", Text = content.questionOffer });
             else
                 log.Record(startEvent);
 
-            var page = Screen($"Question {index + 1} of {content.tasks.Length}", content.subtitle, true);
+            var page = Screen($"Question {index + 1} of {content.tasks.Length}", content.subtitle, true, pageVoice: item.voice);
             var columns = new VisualElement();
             columns.AddToClassList("columns");
             page.Add(columns);
@@ -401,8 +432,7 @@ namespace Meowra.Survey
             {
                 var chat = Card(columns);
                 chat.AddToClassList("chat");
-                AddChat(chat, id, content.offer);
-                Play(item.voice);
+                AddChat(chat, id, content.questionOffer);
                 SetAdvanceGate(submit);
             }
 
@@ -412,13 +442,13 @@ namespace Meowra.Survey
 
         private void NextAfterAnswer(int index)
         {
-            if (index + 1 < content.tasks.Length) Question(index + 1);
+            if (index + 1 < content.tasks.Length) QuestionIntro(index + 1);
             else Feedback();
         }
 
         private void Feedback()
         {
-            var page = Screen("Experience questionnaire", content.subtitle, true);
+            var page = Screen("Experience questionnaire", content.subtitle, true, pageVoice: content.feedbackVoice);
             Paragraph(page, "Rate the interface you just used. Each scale has seven positions.");
             var ratings = new RadioButtonGroup[content.ratings.Length];
             for (int i = 0; i < ratings.Length; i++)
@@ -452,7 +482,7 @@ namespace Meowra.Survey
                     events.Add(new StudyEvent { Kind = "feedback", Item = $"post_{i + 9}", Text = fields[i].value });
                 events.Add(new StudyEvent { Kind = "completed", Seconds = totalSeconds, Score = accuracy });
                 log.Record(events.ToArray());
-                var debrief = Screen("Debriefing", content.subtitle);
+                var debrief = Screen("Debriefing", content.subtitle, pageVoice: content.debriefVoice);
                 Paragraph(Card(debrief), content.debrief);
                 ActionButton(debrief, content.finish, () => ResearcherMenu(), true);
             }, true);
@@ -467,7 +497,7 @@ namespace Meowra.Survey
             else Debug.LogWarning("Voice clip missing: " + resource);
         }
 
-        private void AddChat(VisualElement panel, string item, string offer)
+        private void AddChat(VisualElement panel, string item, string offer, bool highlight = false, string contextItem = null)
         {
             var header = new VisualElement();
             header.AddToClassList("chat-header");
@@ -496,6 +526,7 @@ namespace Meowra.Survey
 
             var field = new TextField("Message") { multiline = true, maxLength = 2000 };
             field.AddToClassList("free-response");
+            if (highlight) field.AddToClassList("tutorial-input");
             panel.Add(field);
             var sessionLog = log;
             var sessionProvider = provider;
@@ -519,9 +550,10 @@ namespace Meowra.Survey
                     sessionLog.Record(new StudyEvent { Kind = "chat", Item = item, Role = "participant", Text = message });
                     participantRecorded = true;
                     field.value = "";
+                    field.RemoveFromClassList("tutorial-input");
                     AppendChatMessage(transcript, "You", message);
                     status.text = content.replyPending;
-                    var reply = await sessionProvider.ReplyAsync(item, message, history.ToArray(), lifetime.Token);
+                    var reply = await sessionProvider.ReplyAsync(contextItem ?? item, message, history.ToArray(), lifetime.Token);
                     if (lifetime.IsCancellationRequested) return;
                     if (string.IsNullOrWhiteSpace(reply.Text))
                         throw new InvalidOperationException("The assistant returned an empty reply.");
@@ -604,7 +636,7 @@ namespace Meowra.Survey
             chatLifetime = null;
         }
 
-        private ScrollView Screen(string title, string subtitle, bool stoppable = false)
+        private ScrollView Screen(string title, string subtitle, bool stoppable = false, string pageVoice = null)
         {
             CancelChat();
             if (voice != null) voice.Stop();
@@ -637,6 +669,7 @@ namespace Meowra.Survey
             heading.AddToClassList("heading");
             page.Add(heading);
             root.Add(page);
+            if (Experimental && !string.IsNullOrEmpty(pageVoice)) Play(pageVoice);
             return page;
         }
 
@@ -679,6 +712,7 @@ namespace Meowra.Survey
         {
             var button = new Button(() => Run(action)) { text = text };
             if (primary) button.AddToClassList("primary");
+            if (text == content?.advance) button.AddToClassList("continue-button");
             parent.Add(button);
             return button;
         }

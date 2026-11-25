@@ -11,7 +11,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+# Bind only to loopback so the bridge is reachable from the local study computer.
 HOST, PORT = "127.0.0.1", 8787
+# Resolve companion files relative to the script so the working directory can vary.
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT.parent / "UnityProject/Assets/Resources/Study/Content.json"
 API_URL = "https://api.openai.com/v1/responses"
@@ -19,6 +21,8 @@ MAX_BODY = 96 * 1024
 
 
 class RequestError(Exception):
+    """Carry an HTTP status and a message suitable for the local Unity client."""
+
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
@@ -29,6 +33,8 @@ def request_json(document):
 
 
 class Assistant:
+    """Load the study configuration and turn validated chat input into model requests."""
+
     def __init__(self, key):
         self.key = key
         self.settings = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
@@ -55,18 +61,22 @@ class Assistant:
             self.questions[f"q{index}"] = "\n".join(
                 [item["prompt"], item.get("code", ""), item.get("instruction", ""), *options]
             )
+        # Unity compares the question fingerprint to its embedded study content.
         self.questions_sha256 = hashlib.sha256(
             "\x1e".join(self.questions.values()).encode("utf-8")
         ).hexdigest()
+        # The revision lets an active survey detect changes to the model, policy, or questions.
         self.revision = hashlib.sha256(request_json(
             [self.settings, self.instructions, self.questions]
         )).hexdigest()
 
     def health(self):
+        """Return the local configuration for Unity’s connection check."""
         return {"model": self.settings["model"], "revision": self.revision,
                 "questions_sha256": self.questions_sha256}
 
     def reply(self, data):
+        """Validate the study item and bounded chat history sent by Unity."""
         if not isinstance(data, dict) or not isinstance(data.get("item"), str) or data["item"] not in self.questions:
             raise RequestError(400, "Unknown survey question.")
         if data.get("revision") != self.revision:
@@ -77,6 +87,7 @@ class Assistant:
         if not isinstance(history, list) or len(history) > 2:
             raise RequestError(400, "Chat history must contain up to two exchanges.")
 
+        # Use the bridge’s own question text and keep participant messages in the user role.
         messages = [{"role": "developer", "content": "Current study item:\n" + self.questions[data["item"]]}]
         for exchange in history:
             if (not isinstance(exchange, dict)
@@ -88,6 +99,7 @@ class Assistant:
                 {"role": "assistant", "content": exchange["assistant"]},
             ])
         messages.append({"role": "user", "content": message})
+        # Each request carries its own context. Ask the API to skip storing the response.
         payload = {
             "model": self.settings["model"],
             "instructions": self.instructions,
@@ -100,6 +112,7 @@ class Assistant:
         return self.call_openai(payload)
 
     def call_openai(self, payload):
+        """Authenticate the outbound HTTPS request and extract visible reply text."""
         request = urllib.request.Request(API_URL, request_json(payload), {
             "Authorization": "Bearer " + self.key,
             "Content-Type": "application/json",
@@ -125,6 +138,7 @@ class Assistant:
 
         if result.get("status") != "completed":
             raise RequestError(502, "OpenAI did not complete its reply. Check the model's output limit during pilot testing.")
+        # Output can include reasoning items alongside messages. Only messages enter the survey.
         parts = []
         for item in result.get("output", []):
             if item.get("type") != "message":
@@ -142,6 +156,8 @@ class Assistant:
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Serve the local configuration check and one chat reply at a time."""
+
     assistant = None
 
     def setup(self):
@@ -164,6 +180,7 @@ class Handler(BaseHTTPRequestHandler):
             pass  # Unity may cancel when the participant stops the session.
 
     def valid_client(self):
+        # Unity uses the loopback address and sends no Origin header.
         return self.headers.get("Host") == f"{HOST}:{PORT}" and not self.headers.get("Origin")
 
     def do_GET(self):
@@ -185,6 +202,7 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(415, {"error": "Expected application/json."})
             return
         try:
+            # Bound the read before decoding participant input.
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= MAX_BODY:
                 raise RequestError(413, "Request size is outside supported limits.")
@@ -199,19 +217,37 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(error.status, {"error": str(error)})
 
 
+def load_api_key():
+    """Read the process setting first, then the private file beside this script."""
+    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    if key:
+        return key
+    env_file = ROOT / ".env"
+    if not env_file.is_file():
+        return ""
+    # Accept a UTF-8 BOM from Windows editors and read only the API key setting.
+    for line in env_file.read_text(encoding="utf-8-sig").splitlines():
+        name, separator, value = line.partition("=")
+        if separator and name.strip() == "OPENAI_API_KEY":
+            return value.strip().strip('"').strip("'")
+    return ""
+
+
 def main():
+    """Start the local bridge or run a one-shot API check with synthetic text."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check-live", action="store_true", help="Make one billable test request with synthetic text and exit.")
     args = parser.parse_args()
-    key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if not key:
-        parser.exit(1, "Set OPENAI_API_KEY in this terminal before starting the service. See Assistant/README.md.\n")
     try:
+        key = load_api_key()
+        if not key:
+            # Unity uses this exit code to show the API key setup instructions.
+            parser.exit(78, "Set OPENAI_API_KEY or create Assistant/.env. See Assistant/README.md.\n")
         assistant = Assistant(key)
         if args.check_live:
             result = assistant.reply({
                 "item": "demo", "revision": assistant.revision,
-                "message": "In plain English, what does printf do?",
+                "message": "Hey Dr. Meowra, what are we doing today?",
             })
             print(f'Live check passed. Model: {result["model"]}\nReply: {result["reply"]}')
             return
