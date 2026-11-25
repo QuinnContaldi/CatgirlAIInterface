@@ -24,10 +24,9 @@ namespace Meowra.Survey
     public sealed class StudyContent
     {
         public string title, subtitle, standard, meowra, data, agree, decline, advance, submit;
-        public string send, stop, back, finish, openFolder, portrait, welcomeVoice;
-        public string consentVoice, backgroundVoice, instructionsVoice, feedbackVoice, debriefVoice;
-        public string[] questionIntroVoices;
-        public string consent, instructions, demo, demoQuestion, offer, questionOffer, debrief;
+        public string send, stop, back, finish, openFolder, portrait;
+        public string instructionsVoice, feedbackVoice, debriefVoice;
+        public string consent, instructions, demo, demoQuestion, debrief;
         public string connectAssistant, checkAssistant, liveNotice, replyPending, replyUnavailable;
         public SurveyItem[] background, tasks;
         public RatingItem[] ratings;
@@ -49,12 +48,9 @@ namespace Meowra.Survey
         {
             var asset = Resources.Load<TextAsset>("Study/Content");
             var content = JsonUtility.FromJson<StudyContent>(asset.text);
-            if (content.background?.Length != 8 || content.tasks?.Length != 5 ||
+            if (content.background?.Length != 8 || content.tasks == null || content.tasks.Length == 0 ||
                 content.ratings?.Length != 8 || content.feedback?.Length != 2)
-                throw new InvalidOperationException("Content.json must define 8 background items, 5 tasks, 8 ratings, and 2 feedback prompts.");
-
-            if (content.questionIntroVoices?.Length != content.tasks.Length)
-                throw new InvalidOperationException("Content.json must define one introduction voice per question.");
+                throw new InvalidOperationException("Content.json must define 8 background items, at least one task, 8 ratings, and 2 feedback prompts.");
 
             foreach (var task in content.tasks)
                 if (task.options == null || task.correct < 1 || task.correct > task.options.Length)

@@ -78,7 +78,13 @@ reads both files at startup. Stop it, run `python3 Assistant/server.py --check-l
 then restart it and run live practice again. Changing the model, reasoning
 effort, output limit or policy does not require rebuilding Unity. If editing
 the questions, update Unity and restart the service from the same project.
-The tutorial instructions are in `demo`. The tutorial and question introduction chats use the general study context in `demoQuestion`.
+The optional practice chat on the shared Instructions screen uses the general
+context in `demoQuestion`, which describes the four pointer questions
+without previewing an item. On the answer
+pages, `q1` through `q4` map to QF1 through QF4. Each request uses the
+current question's prompt, code, instruction, and answer choices. The
+question fingerprint covers the general context and all four ordered items.
+Unity checks it before beginning an experimental session.
 
 Choose the model and rules during the pilot. Keep a copy of both configuration
 files and the study content used for collection. You can set a specific model

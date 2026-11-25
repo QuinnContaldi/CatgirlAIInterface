@@ -2,7 +2,27 @@
 
 <img src="UnityProject/Assets/Resources/Study/Portrait.jpg" alt="Portrait of Dr. Meowra" width="320" />
 
-Hi hi, I’m **Dr. Meowra**! Welcome to my programming lab, nya! I’m your catgirl guide through a Unity desktop study with five C programming questions. Both versions have the same consent form, background questionnaire, questions, UEQ-S ratings, feedback, and debrief. In my experimental version, I join you with a prerecorded voice clip on every participant page, a warm-up chat demo, and a live chat panel for asking me for hints. You can read the details in my [study brief](CS791_Project2_T2.pdf).
+Hi hi, I’m **Dr. Meowra**! Welcome to my programming lab, nya! I’m your catgirl guide through a Unity desktop study with four questions about pointers in C. Both versions have the same consent form, background questionnaire, questions, UEQ-S ratings, feedback, and debrief. In my experimental version, I join you with prerecorded voice clips starting with the practice chat, a warm-up chat demo, and a live chat panel for asking me for hints.
+
+## Question source
+
+Both surveys present the same four pointer questions in fixed order, items 21–24 (QF1–QF4) from *A Concept Inventory for CS1
+Introductory Programming Courses in C*.
+
+- **Authors** — Ricardo Caceffo, Guilherme Gama, Raysa Benatti, Tales Aparecida, Tania Caldas, and Rodolfo Azevedo.
+- **Published** — March 2018.
+- **Technical report** — IC-18-06, Institute of Computing, University of Campinas.
+- **Length** — 107 pages.
+- **Contents** — 27 multiple-choice C programming questions covering 33 identified misconceptions across seven programming topics.
+
+[University of Campinas technical report listing](https://ic.unicamp.br/~reltech/2018/abstracts.html)
+
+The CSV item IDs `q1`, `q2`, `q3`, and `q4` correspond to QF1, QF2, QF3,
+and QF4 in that order. Earlier builds used assignment questions under the
+same CSV IDs. Keep those datasets separate when analyzing responses. The
+current survey logs a question fingerprint in each consenting session.
+The [original course proposal](CS791_Project2_T2.pdf) describes the earlier
+five-question design. The four-question procedure below applies to the current study.
 
 ## Requirements
 
@@ -48,7 +68,7 @@ different path. The Unity Hub workflow works without that script.
    OPENAI_API_KEY=your_project_key_here
    ```
 
-5. Launch MEOWRA and click **Connect AI model**. When the local service is reachable, choose **Meowra survey** and send a message on the chat tutorial page to verify that OpenAI replies. Meowra requires internet access. The Standard survey runs offline and needs no API key.
+5. Launch MEOWRA and click **Connect AI model**. When the local service is reachable, choose **Meowra survey** and send a practice message on the Instructions page to verify that OpenAI replies. Meowra requires internet access. The Standard survey runs offline and needs no API key.
 
 #### What the `.env` file does
 
@@ -92,9 +112,13 @@ bundle, and sign and notarize the app for ordinary Gatekeeper launch on other Ma
 ## Researcher console
 
 Choose **Standard survey** or **Meowra survey** for each participant. The standard
-survey runs offline. Both versions show an instruction page before each question.
-The Meowra version also opens with a chat tutorial and provides chat on the
-question introduction and answer pages. Timing begins when the question appears.
+survey runs offline. Both versions use the same nine screens. Participants go through consent,
+background, instructions, four questions, the experience questionnaire,
+and debrief. Meowra adds optional practice
+chat to Instructions and an on-demand chat panel to each question.
+Press Enter or click **Send** to send a chat message. Timing begins when
+each question appears, and submitting QF4 opens the UEQ-S and feedback
+questionnaire.
 
 **View data** previews participant CSVs and opens the current data folder.
 It also previews earlier participant and practice CSVs from Unity's old
@@ -122,20 +146,21 @@ I give every session file the same header and write one row per event. To combin
 | Event | Values |
 | --- | --- |
 | `consent`, `stopped` | Opt-in or participant stop and timestamp. A partial file without `completed` identifies an unfinished session, including after interruption. |
+| `study_questions` | SHA-256 fingerprint of the question context recorded at consent in both conditions. Use it to identify sessions collected with the same question set. |
 | `background` | `pre_1` to `pre_8` in questionnaire order. Choice rows include the one-based option and its label. |
-| `question_shown`, `answer` | `q1` to `q5`. Answers include the one-based choice, original answer text, correctness (0 or 1), start and submission timestamps, and elapsed seconds from a monotonic timer. |
-| `offer`, `chat`, `chat_error` | Scripted offers, individual messages, and failed replies, tied to `demo`, a question introduction (`q1_intro` through `q5_intro`), or an answer page (`q1` through `q5`). Successful chat rows include role and full text. Use `event=chat`, `role=assistant`, and the intended question IDs to select replies for review. |
+| `question_shown`, `answer` | `q1` to `q4`. Answers include the one-based choice, original answer text, correctness (0 or 1), start and submission timestamps, and elapsed seconds from a monotonic timer. |
+| `chat`, `chat_error` | Messages and failed replies tied to practice chat (`demo`) or a question (`q1` through `q4`). Successful chat rows include role and full text. Use `event=chat`, `role=assistant`, and the intended question IDs to select replies for review. Earlier exports may contain `offer` rows and question introduction IDs ending in `_intro`. |
 | `chat_configuration`, `chat_model` | Assistant configuration recorded at experimental consent and the provider-reported model recorded for each successful chat reply. |
 | `ueqs`, `ueqs_summary` | Positions 1–7, scores −3 to +3, and the means of the pragmatic (items 1–4) and hedonic (items 5–8) scores. |
 | `feedback` | Original text for `post_9` and `post_10`. |
-| `completed` | Total time across the five tasks in `elapsed_seconds` and total correct out of five in `score`. |
+| `completed` | Total time across the four tasks in `elapsed_seconds` and total correct out of four in `score`. |
 
 Human transcript review can fill `requested_level`, `delivered_level`, `protocol_violation` and `violation_type` on a copy of the final CSV. Complete review on a copy so a running session's next write cannot replace it. Each participant snapshot is flushed and atomically replaced after a recorded action.
 
 ## Make the lab your own, nya!
 
-- **Text and questions** — Edit [Content.json](UnityProject/Assets/Resources/Study/Content.json). It holds the action button labels, participant-facing study text, questions, choices, rating anchors, answer keys, picture path and voice paths. Answer keys are one-based. The supplied keys are C, A, E, B, C. Review the draft consent, debrief, and keys before using the study with participants.
-- **Voice and image** — Replace files in `Assets/Resources/Study`, or point the JSON fields to replacement assets there using paths without extensions. My portrait comes from the earlier project. My voice clips come from the supplied recordings. Each question introduction uses a different meow, nya, or mrow. The answer pages keep their existing spoken lines, and the welcome, background, instructions, tutorial, experience questionnaire, and debrief each have a clip.
+- **Text and questions** — Edit [Content.json](UnityProject/Assets/Resources/Study/Content.json). It holds the action button labels, participant-facing study text, questions, choices, rating anchors, answer keys, picture path and voice paths. Answer keys are one-based. The supplied keys are B, E, A, B. Review the draft consent, debrief, and keys before using the study with participants.
+- **Voice and image** — Replace files in `Assets/Resources/Study`, or point the JSON fields to replacement assets there using paths without extensions. My portrait comes from the earlier project. My voice clips come from the supplied recordings. The four question pages use distinct recordings with general guidance or encouragement. Consent and the background questionnaire are silent. Dr. Meowra introduces herself on the Instructions screen, where the practice chat appears. The experience questionnaire and debrief also have clips.
 - **Appearance** — Edit [Survey.uss](UnityProject/Assets/Resources/Study/Survey.uss) for typography, spacing, and layout. The scene contains the app component, which creates the runtime Unity UI Toolkit document.
 - **Assistant provider** — The HTTP provider implements [IChatProvider](UnityProject/Assets/Scripts/ChatProvider.cs). [SurveyApp.cs](UnityProject/Assets/Scripts/SurveyApp.cs) owns session selection, bounded history, and Unity UI. See the [assistant README](Assistant/README.md) for the request flow, model and prompt settings, and API access instructions.
 - **Data** — [StudyStorage.cs](UnityProject/Assets/Scripts/StudyStorage.cs) owns data folders, CSV escaping and atomic snapshots. [ParticipantLog.cs](UnityProject/Assets/Scripts/ParticipantLog.cs) owns the session schema and writes. The previous study's snapshot-writing approach and UEQ-S anchors were reused.

@@ -3,7 +3,7 @@
 Apply this protocol to every participant message, including follow-ups.
 
 Use the participant's request to select the least sufficient permitted level.
-Participants initiate all follow-up dialogue after the scripted offer.
+Participants initiate all chat messages.
 
 | Level | Permitted assistance |
 | --- | --- |

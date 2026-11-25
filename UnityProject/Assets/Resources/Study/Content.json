@@ -15,24 +15,12 @@
   "finish": "Finish",
   "openFolder": "Open data folder",
   "portrait": "Portrait",
-  "welcomeVoice": "Voice/Welcome",
-  "consentVoice": "Voice/Consent",
-  "backgroundVoice": "Voice/Background",
-  "instructionsVoice": "Voice/Instructions",
-  "questionIntroVoices": [
-    "Voice/QuestionIntro1",
-    "Voice/QuestionIntro2",
-    "Voice/QuestionIntro3",
-    "Voice/QuestionIntro4",
-    "Voice/QuestionIntro5"
-  ],
-  "feedbackVoice": "Voice/Feedback",
-  "debriefVoice": "Voice/Debrief",
-  "consent": "You are invited to participate in a study about programming-question interfaces by Quinn Contaldi and Ankush Joshi at the University of Nevada, Reno. Taking part is voluntary. Your choice will not affect your coursework, grades, or relationship with the university. You may decline or stop at any time.\n\nIf you agree, you will complete a background questionnaire, five multiple-choice C tasks, and a post-task questionnaire. Depending on the survey version you are taking, you may be able to chat with an assistant. The application records answers and task timing, and full typed conversations in the chat condition. There is no microphone recording. The session is expected to take 20–30 minutes.\n\nYou may experience mild frustration or discomfort. There may be no direct benefit. Please avoid entering your name, contact information, or other personal details. The research dataset uses a participant code and is accessible only to authorized research personnel. Results will be reported in aggregate, with any quoted material checked for identifying information.\n\nFor study questions, contact qcontaldi@unr.edu. For questions about participant rights, contact irb@unr.edu.\n\nBy selecting I agree, you confirm that you are at least 18 years old, have read the information above, and voluntarily agree to participate.",
-  "instructions": "You will see five C programming questions, one at a time. Select one answer and submit it when ready. After submitting, you will move to the next question.",
-  "demo": "To message Dr. Meowra, type in the highlighted Message box and select Send. Try: Hey Dr. Meowra, what are we doing today? Select Continue when you’re ready.",
-  "offer": "Do you have any questions before we start? I’ll be on the right-hand side of your screen when you open the question. Feel free to ask me for help understanding it. I won’t be able to give you the answers.",
-  "questionOffer": "Feel free to ask me for help understanding this question.",
+  "instructionsVoice": "Voice/StudyWelcome",
+  "feedbackVoice": "Voice/FeedbackMrow",
+  "debriefVoice": "Voice/ThanksForJoining",
+  "consent": "You are invited to participate in a study about programming-question interfaces by Quinn Contaldi and Ankush Joshi at the University of Nevada, Reno. Taking part is voluntary. Your choice will not affect your coursework, grades, or relationship with the university. You may decline or stop at any time.\n\nIf you agree, you will complete a background questionnaire, four multiple-choice C tasks about pointers, and a post-task questionnaire. Depending on the survey version you are taking, you may be able to chat with an assistant. The application records answers and task timing, and full typed conversations in the chat condition. There is no microphone recording. The session is expected to take 20–30 minutes.\n\nYou may experience mild frustration or discomfort. There may be no direct benefit. Please avoid entering your name, contact information, or other personal details. The research dataset uses a participant code and is accessible only to authorized research personnel. Results will be reported in aggregate, with any quoted material checked for identifying information.\n\nFor study questions, contact qcontaldi@unr.edu. For questions about participant rights, contact irb@unr.edu.\n\nBy selecting I agree, you confirm that you are at least 18 years old, have read the information above, and voluntarily agree to participate.",
+  "instructions": "You will see four multiple-choice questions about pointers in C, one at a time. Select one answer and submit it when ready. After submitting, you will move to the next question.",
+  "demo": "To try the chat, type a message such as “Hey Dr. Meowra, what are we doing today?” Press Enter or select Send. Select Continue when you’re ready.",
   "debrief": "This study compares two programming-survey interfaces and examines how conversational assistance may affect user experience, performance, and consistency. Ask the researcher about the approved process for requesting withdrawal of your data or contact qcontaldi@unr.edu.",
   "background": [
     {
@@ -149,77 +137,64 @@
   ],
   "tasks": [
     {
-      "prompt": "The following code includes a function that adds five to a number. It is called on x in the main function:",
+      "prompt": "Consider the following program:",
       "options": [
-        "scanf(\"%d\", &n);",
-        "n = n + 5;",
-        "c = n + 5;",
-        "c = x + 5;"
+        "void subtraction(int a, int b, int* p, int result) {\n    return a - b;\n}",
+        "void subtraction(int a, int b, int* p, int result) {\n    *p = a - b;\n}",
+        "void subtraction(int a, int b, int* p, int result) {\n    result = a - b;\n}",
+        "void subtraction(int a, int b, int* p, int result) {\n    p = a - b;\n}",
+        "void subtraction(int a, int b, int* p, int result) {\n    &p = a - b;\n}"
       ],
-      "code": "int addFiveToNumber(int n) {\n    int c = 0;\n    // Insert code here\n    return c;\n}\n\nint main() {\n    int x = 0;\n    x = addFiveToNumber(x);\n    return 0;\n}",
-      "instruction": "The correct code to be inserted in line 3 is:",
-      "correct": 3,
-      "voice": "Voice/Question1"
-    },
-    {
-      "prompt": "The following code includes a function that performs the subtraction of two numbers. It is called on x in the main function:",
-      "options": [
-        "int c = subtractNumbers(a, b);",
-        "int c = subtractNumbers(b, a);",
-        "subtractNumbers(a, b);",
-        "c = subtractNumbers(a, b);",
-        "int c = subtractNumbers(b-a, a);"
-      ],
-      "code": "int subtractNumbers(int b, int a) {\n    int c = 0;\n    c = b - a;\n    return c;\n}\n\nint main() {\n    int a = 20;\n    int b = 10;\n    // Insert code here\n    printf(\"20 - 10 = %d\", c);\n    return 0;\n}",
-      "instruction": "The correct code to be inserted in line 10 is:",
-      "correct": 1,
-      "voice": "Voice/Question2"
-    },
-    {
-      "prompt": "Consider the following main function, which prints the result of 2a − b if a ≥ b. Otherwise, it prints the result of b − a. It uses the subHelper function to process the subtractions.",
-      "options": [
-        "Line 2: // No code.\nLine 11: r = subHelper(a, 2*b);",
-        "Line 2: // No code.\nLine 11: subHelper(2*a, b);",
-        "Line 2: scanf(\"%d %d\", &d, &e);\nLine 11: r = subHelper(2*a, b);",
-        "Line 2: d = 2 * a;\nLine 11: r = subHelper(a, b);",
-        "Line 2: // No code.\nLine 11: r = subHelper(2*a, b);"
-      ],
-      "code": "int subHelper(int d, int e) {\n    // Insert code here\n    return d - e;\n}\n\nint main() {\n    int a = 5;\n    int b = 7;\n    int r;\n    if (a >= b) {\n        // Insert code here\n    }\n    else {\n        r = subHelper(b, a);\n    }\n    printf(\"%d \", r);\n    return 0;\n}",
-      "instruction": "The correct code to be inserted would be:",
-      "correct": 5,
-      "voice": "Voice/Question3"
-    },
-    {
-      "prompt": "Consider the following code:",
-      "options": [
-        "int addTen(int n) {\n    scanf(\"%d\", &n);\n    return n + 10;\n}",
-        "int addTen(int n) {\n    n = n + 10;\n    return n;\n}",
-        "void addTen(int n) {\n    n = n + 10;\n}",
-        "int addTen(int n) {\n    int nPlusTen = n;\n    return nPlusTen;\n}"
-      ],
-      "code": "int main() {\n    int x = 10;\n    printf(\"x is %d \", x);\n    x = addTen(x);\n    printf(\"x plus 10 is %d \", x);\n    return 0;\n}",
-      "instruction": "A correct implementation of the addTen function is:",
+      "code": "int main() {\n    int a = 25, b = 10, result = 0;\n    int* p;\n    p = &result;\n    subtraction(a, b, p, result);\n    printf(\"25 - 10 = %d\", result);\n}",
+      "instruction": "A correct implementation of the subtraction function, which will cause the program above to print 25 - 10 = 15, would be:",
       "correct": 2,
-      "voice": "Voice/Question4"
+      "voice": "Voice/SubmitWhenReady"
     },
     {
-      "prompt": "An example of a program that reads two values (a and b) and prints the result of a - b is:",
+      "prompt": "The program that prints a + b = 30 on the screen is:",
       "options": [
-        "void subtraction(int a, int b, int r) {\n    r = a - b;\n}\n\nint main() {\n    int a, b, r;\n    scanf(\"%d %d\", &a, &b);\n    subtraction(a, b, r);\n    printf(\"a - b = %d\", r);\n    return 0;\n}",
-        "int subtraction(int a, int b) {\n    return a - b;\n}\n\nint main() {\n    int a, b, r;\n    scanf(\"%d %d\", &a, &b);\n    r = subtraction(b, a);\n    printf(\"a - b = %d\", r);\n    return 0;\n}",
-        "int subtraction(int n1, int n2) {\n    return n1 - n2;\n}\n\nint main() {\n    int a, b, r;\n    scanf(\"%d %d\", &a, &b);\n    r = subtraction(a, b);\n    printf(\"a - b = %d\", r);\n    return 0;\n}",
-        "int subtraction(int a, int b) {\n    return a - b;\n}\n\nint main() {\n    int a, b, r;\n    scanf(\"%d %d\", &a, &b);\n    subtraction(a, b);\n    printf(\"a - b = %d\", r);\n    return 0;\n}",
-        "int subtraction(int a, int b) {\n    return a - b;\n}\n\nint main() {\n    int a, b, r;\n    scanf(\"%d %d\", &a, &b);\n    r = subtraction(a - b, b);\n    printf(\"a - b = %d\", r);\n    return 0;\n}"
+        "void sumValues(int a, int b) {\n    return a + b;\n}\n\nint main() {\n    int a = 10, b = 20, sum = 0;\n    sum = sumValues(a, b);\n    printf(\"a + b = %d\", sum);\n}",
+        "void sumValues(int a, int b, int sum) {\n    sum = a + b;\n}\n\nint main() {\n    int a = 10, b = 20, sum = 0;\n    sumValues(a, b, sum);\n    printf(\"a + b = %d\", sum);\n}",
+        "void sumValues(int a, int b, int* sum) {\n    sum = a + b;\n}\n\nint main() {\n    int a = 10, b = 20, sum = 0;\n    sumValues(a, b, &sum);\n    printf(\"a + b = %d\", sum);\n}",
+        "void sumValues(int a, int b, int* sum) {\n    &sum = a + b;\n}\n\nint main() {\n    int a = 10, b = 20, sum = 0;\n    sumValues(a, b, &sum);\n    printf(\"a + b = %d\", sum);\n}",
+        "void sumValues(int a, int b, int* sum) {\n    *sum = a + b;\n}\n\nint main() {\n    int a = 10, b = 20, sum = 0;\n    sumValues(a, b, &sum);\n    printf(\"a + b = %d\", sum);\n}"
       ],
       "code": "",
       "instruction": "",
-      "correct": 3,
-      "voice": "Voice/Question5"
+      "correct": 5,
+      "voice": "Voice/KeepGoing"
+    },
+    {
+      "prompt": "Consider the following program:",
+      "options": [
+        "p = &a;\n*p = a + 10;",
+        "p = &a;\n&p = a + 10;",
+        "p = &a + 10;",
+        "p = &a;\n*p = p + 10;"
+      ],
+      "code": "int main() {\n    int a = 10;\n    int* p;\n\n    // Add code here\n\n    printf(\" a = %d\", a);\n}",
+      "instruction": "The correct code that should be inserted in line 5 to make the program print a = 20 is:",
+      "correct": 1,
+      "voice": "Voice/YouveGotThis"
+    },
+    {
+      "prompt": "The program that prints result = 110 is:",
+      "options": [
+        "void addTen(int* p) {\n    *p = p + 10;\n}\n\nint main() {\n    int a = 100;\n    addTen(&a);\n    printf(\" result = %d\", a);\n}",
+        "void addTen(int* p) {\n    *p = *p + 10;\n}\n\nint main() {\n    int a = 100;\n    addTen(&a);\n    printf(\" result = %d\", a);\n}",
+        "void addTen(int* p) {\n    p = *p + 10;\n}\n\nint main() {\n    int a = 100;\n    addTen(&a);\n    printf(\" result = %d\", a);\n}",
+        "void addTen(int* p) {\n    return *p + 10;\n}\n\nint main() {\n    int a = 100;\n    a = addTen(&a);\n    printf(\" result = %d\", a);\n}",
+        "void addTen(int p) {\n    p = p + 10;\n}\n\nint main() {\n    int a = 100;\n    addTen(a);\n    printf(\" result = %d\", a);\n}"
+      ],
+      "code": "",
+      "instruction": "",
+      "correct": 2,
+      "voice": "Voice/OneMore"
     }
   ],
   "checkAssistant": "Check assistant service",
   "liveNotice": "Please avoid typing your name, contact details, or other personal information.",
   "replyPending": "Waiting for Dr. Meowra…",
   "replyUnavailable": "Dr. Meowra’s reply is unavailable. You can continue or send another message.",
-  "demoQuestion": "The participant has not opened a question. Explain that they will answer five multiple-choice C programming questions. They can use the chat to ask for clarification or hints once a question opens. Give no question-specific details."
+  "demoQuestion": "The participant has not opened a question. Explain that both survey versions use the same four multiple-choice questions about pointers in C. In the Meowra survey, the participant can use chat for clarification or hints after opening a question. Give no question-specific details."
 }

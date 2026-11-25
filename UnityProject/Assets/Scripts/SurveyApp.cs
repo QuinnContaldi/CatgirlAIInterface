@@ -298,11 +298,11 @@ namespace Meowra.Survey
             provider = Experimental ? live : null;
             accuracy = 0;
             totalSeconds = 0;
-            var page = Screen("Welcome and consent", content.subtitle, pageVoice: content.consentVoice);
+            var page = Screen("Welcome and consent", content.subtitle);
             Paragraph(Card(page), content.consent);
             ActionButton(page, content.agree, () =>
             {
-                log = new ParticipantLog(storage, condition, provider?.Configuration);
+                log = new ParticipantLog(storage, condition, questionFingerprint, provider?.Configuration);
                 Background();
             }, true);
             ActionButton(page, content.decline, () => ResearcherMenu("Session declined."));
@@ -310,7 +310,7 @@ namespace Meowra.Survey
 
         private void Background()
         {
-            var page = Screen("Background questionnaire", content.subtitle, true, pageVoice: content.backgroundVoice);
+            var page = Screen("Background questionnaire", content.subtitle, true);
             var responses = new Func<StudyEvent>[content.background.Length];
             for (int i = 0; i < responses.Length; i++)
             {
@@ -345,40 +345,14 @@ namespace Meowra.Survey
         {
             var page = Screen("Instructions", content.subtitle, true, pageVoice: content.instructionsVoice);
             Paragraph(Card(page), content.instructions);
-            ActionButton(page, content.advance, () =>
-            {
-                if (Experimental) Tutorial();
-                else QuestionIntro(0);
-            }, true);
-        }
-
-        private void Tutorial()
-        {
-            var page = Screen("Meet Dr. Meowra", content.subtitle, true, pageVoice: content.welcomeVoice);
-            Paragraph(Card(page), content.demo);
-            AddChat(Card(page), "demo", null, highlight: true);
-            SetAdvanceGate(ActionButton(page, content.advance, () => QuestionIntro(0), true));
-        }
-
-        private void QuestionIntro(int index)
-        {
-            int remaining = content.tasks.Length - index - 1;
-            var page = Screen($"Question {index + 1} of {content.tasks.Length}", content.subtitle, true, pageVoice: content.questionIntroVoices[index]);
-            string progress = remaining == 0 ? "This is the final question."
-                : remaining == 1 ? "One more question after this."
-                : $"{remaining} more questions after this.";
-            var instructions = Card(page);
-            Paragraph(instructions, progress);
-            Paragraph(instructions, "Choose the most correct answer. Press Continue to see the question.");
-
             if (Experimental)
             {
-                string item = $"q{index + 1}_intro";
-                log.Record(new StudyEvent { Kind = "offer", Item = item, Role = "assistant", Text = content.offer });
-                AddChat(Card(page), item, content.offer, contextItem: "demo");
+                var practice = Card(page, "Practice chat");
+                Paragraph(practice, content.demo);
+                AddChat(practice, "demo", highlight: true);
             }
 
-            SetAdvanceGate(ActionButton(page, content.advance, () => Question(index), true));
+            SetAdvanceGate(ActionButton(page, content.advance, () => Question(0), true));
         }
 
         private void Question(int index)
@@ -387,11 +361,7 @@ namespace Meowra.Survey
             string id = $"q{index + 1}";
             var timer = Stopwatch.StartNew();
             string started = ParticipantLog.UtcNow();
-            var startEvent = new StudyEvent { Kind = "question_shown", Item = id, Timestamp = started, StartUtc = started };
-            if (Experimental)
-                log.Record(startEvent, new StudyEvent { Kind = "offer", Item = id, Role = "assistant", Text = content.questionOffer });
-            else
-                log.Record(startEvent);
+            log.Record(new StudyEvent { Kind = "question_shown", Item = id, Timestamp = started, StartUtc = started });
 
             var page = Screen($"Question {index + 1} of {content.tasks.Length}", content.subtitle, true, pageVoice: item.voice);
             var columns = new VisualElement();
@@ -432,7 +402,7 @@ namespace Meowra.Survey
             {
                 var chat = Card(columns);
                 chat.AddToClassList("chat");
-                AddChat(chat, id, content.questionOffer);
+                AddChat(chat, id);
                 SetAdvanceGate(submit);
             }
 
@@ -442,7 +412,7 @@ namespace Meowra.Survey
 
         private void NextAfterAnswer(int index)
         {
-            if (index + 1 < content.tasks.Length) QuestionIntro(index + 1);
+            if (index + 1 < content.tasks.Length) Question(index + 1);
             else Feedback();
         }
 
@@ -497,7 +467,7 @@ namespace Meowra.Survey
             else Debug.LogWarning("Voice clip missing: " + resource);
         }
 
-        private void AddChat(VisualElement panel, string item, string offer, bool highlight = false, string contextItem = null)
+        private void AddChat(VisualElement panel, string item, bool highlight = false)
         {
             var header = new VisualElement();
             header.AddToClassList("chat-header");
@@ -522,10 +492,8 @@ namespace Meowra.Survey
             };
             transcript.AddToClassList("transcript");
             panel.Add(transcript);
-            if (offer != null) AppendChatMessage(transcript, "Dr. Meowra", offer);
 
-            var field = new TextField("Message") { multiline = true, maxLength = 2000 };
-            field.AddToClassList("free-response");
+            var field = new TextField("Message") { maxLength = 2000 };
             if (highlight) field.AddToClassList("tutorial-input");
             panel.Add(field);
             var sessionLog = log;
@@ -536,10 +504,18 @@ namespace Meowra.Survey
             chatLifetime = lifetime;
             var send = new Button { text = content.send };
             panel.Add(send);
-            send.clicked += async () =>
+            send.clicked += () => _ = SendMessageAsync();
+            field.RegisterCallback<KeyDownEvent>(key =>
+            {
+                if (key.keyCode != KeyCode.Return && key.keyCode != KeyCode.KeypadEnter) return;
+                key.StopImmediatePropagation();
+                _ = SendMessageAsync();
+            }, TrickleDown.TrickleDown);
+
+            async Task SendMessageAsync()
             {
                 string message = field.value;
-                if (string.IsNullOrWhiteSpace(message)) return;
+                if (!send.enabledSelf || string.IsNullOrWhiteSpace(message)) return;
 
                 var advance = root.Q<Button>("chat-advance");
                 bool participantRecorded = false;
@@ -553,7 +529,7 @@ namespace Meowra.Survey
                     field.RemoveFromClassList("tutorial-input");
                     AppendChatMessage(transcript, "You", message);
                     status.text = content.replyPending;
-                    var reply = await sessionProvider.ReplyAsync(contextItem ?? item, message, history.ToArray(), lifetime.Token);
+                    var reply = await sessionProvider.ReplyAsync(item, message, history.ToArray(), lifetime.Token);
                     if (lifetime.IsCancellationRequested) return;
                     if (string.IsNullOrWhiteSpace(reply.Text))
                         throw new InvalidOperationException("The assistant returned an empty reply.");
@@ -596,7 +572,7 @@ namespace Meowra.Survey
                         advance?.SetEnabled(true);
                     }
                 }
-            };
+            }
         }
 
         private static void AppendChatMessage(ScrollView transcript, string speaker, string text)

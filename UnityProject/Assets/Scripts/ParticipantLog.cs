@@ -23,15 +23,16 @@ namespace Meowra.Survey
         private string snapshot = Header;
         private readonly string id = Guid.NewGuid().ToString("N");
 
-        public ParticipantLog(StudyStorage storage, Condition condition, string chatConfiguration)
+        public ParticipantLog(StudyStorage storage, Condition condition, string questionFingerprint, string chatConfiguration)
         {
             this.condition = condition;
             path = Path.Combine(storage.SessionFolder(condition), id + ".csv");
             var consent = new StudyEvent { Kind = "consent", Text = "agreed" };
+            var studyQuestions = new StudyEvent { Kind = "study_questions", Text = questionFingerprint };
             if (chatConfiguration == null)
-                Record(consent);
+                Record(consent, studyQuestions);
             else
-                Record(consent, new StudyEvent { Kind = "chat_configuration", Text = chatConfiguration });
+                Record(consent, studyQuestions, new StudyEvent { Kind = "chat_configuration", Text = chatConfiguration });
         }
 
         public static string UtcNow() => DateTime.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);

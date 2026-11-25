@@ -4,6 +4,11 @@
 2. Launch `MEOWRA.exe` on Windows, `MEOWRA.app` on macOS, or `MEOWRA.x86_64` on Linux. The built player runs without the Unity Editor.
 3. Choose **Standard survey** for the offline condition. For live chat, follow the steps below.
 
+Both versions present the same four multiple-choice questions about pointers
+in C (QF1–QF4 from the University of Campinas concept inventory), followed
+by an experience questionnaire and feedback. Each completed session has a
+score out of four.
+
 ## Set up live chat for Meowra
 
 1. Install Python 3 and make sure you have internet access. Create your own OpenAI API project key with billing and access to the model in `Assistant/settings.json`.
@@ -14,7 +19,7 @@
    OPENAI_API_KEY=your_project_key_here
    ```
 
-4. In MEOWRA, click **Connect AI model**. When the local service is reachable, choose **Meowra survey** and send a message on the tutorial page to confirm that OpenAI replies.
+4. In MEOWRA, click **Connect AI model**. When the local service is reachable, choose **Meowra survey** and send a practice message on the Instructions page using Enter or **Send** to confirm that OpenAI replies.
 
 The local Python bridge reads `.env` at startup. An existing `OPENAI_API_KEY`
 environment variable takes precedence. The key stays in your local
